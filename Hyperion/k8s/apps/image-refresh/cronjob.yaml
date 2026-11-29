@@ -1,4 +1,4 @@
-# Nightly auto-rollout: moving-tag workloads (imagePullPolicy: Always) only pull
+# Nightly refresh: moving-tag workloads (imagePullPolicy: Always) only pull
 # a fresh image when their pod (re)starts — nothing restarts them on its own, so
 # a rebuilt :latest/:edge/:canary image sits unused until a manual rollout (the
 # Caldera-went-stale problem). This CronJob restarts every Deployment labelled
@@ -6,6 +6,14 @@
 #
 # Scope is opt-in by label: only app workloads on moving tags carry the label.
 # Version-pinned databases/infra are deliberately excluded.
+#
+# Pods are deleted, not `rollout restart`-ed. Rollout restart writes a
+# kubectl.kubernetes.io/restartedAt annotation into the pod template, which is a
+# spec Flux owns -- so Flux reverts it minutes later and the workload restarts a
+# SECOND time. Every Flux-managed workload was being recycled twice a night, and
+# anything holding in-memory state (Hermes sessions) died twice with it.
+# Deleting the pods gets the same fresh pull with no template mutation, so Flux
+# has nothing to revert.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -43,13 +51,20 @@ spec:
               args:
                 - |
                   set -eu
-                  echo "image-refresh: restarting deployments labelled homelab.lab/auto-refresh=true"
+                  echo "image-refresh: recycling pods of deployments labelled homelab.lab/auto-refresh=true"
                   kubectl get deployments -A -l homelab.lab/auto-refresh=true \
                     -o 'jsonpath={range .items[*]}{.metadata.namespace}{" "}{.metadata.name}{"\n"}{end}' \
                   | while read -r ns name; do
                       [ -z "$ns" ] && continue
-                      echo "restarting ${ns}/${name}"
-                      kubectl -n "$ns" rollout restart deployment "$name"
+                      sel=$(kubectl -n "$ns" get deployment "$name" \
+                        -o 'go-template={{range $k,$v := .spec.selector.matchLabels}}{{$k}}={{$v}},{{end}}')
+                      sel=${sel%,}
+                      if [ -z "$sel" ]; then
+                        echo "skipping ${ns}/${name}: no matchLabels to select pods by"
+                        continue
+                      fi
+                      echo "recycling ${ns}/${name} (${sel})"
+                      kubectl -n "$ns" delete pod -l "$sel" --wait=false
                     done
                   echo "image-refresh: done"
               resources:
