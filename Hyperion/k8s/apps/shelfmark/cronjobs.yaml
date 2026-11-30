@@ -28,7 +28,7 @@ spec:
             seccompProfile: { type: RuntimeDefault }
           containers:
             - name: backup
-              image: ghcr.io/stevengann/shelfmark:sha-b7c063e9525da00e0ea0fac6a1e86d44d3bf81c2
+              image: ghcr.io/stevengann/shelfmark:sha-cdd65e56adf151f8fc71c2b6eb1eb7503695fe2a
               imagePullPolicy: IfNotPresent
               command: ["shelfmark", "backup", "--dir", "/backups", "--keep", "14"]
               env:
@@ -78,7 +78,7 @@ spec:
             seccompProfile: { type: RuntimeDefault }
           containers:
             - name: offers
-              image: ghcr.io/stevengann/shelfmark:sha-b7c063e9525da00e0ea0fac6a1e86d44d3bf81c2
+              image: ghcr.io/stevengann/shelfmark:sha-cdd65e56adf151f8fc71c2b6eb1eb7503695fe2a
               imagePullPolicy: IfNotPresent
               command: ["shelfmark", "offers", "refresh", "--all", "--stale-days", "30"]
               env:
