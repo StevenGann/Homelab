@@ -237,7 +237,7 @@ Single VLAN `192.168.10.0/24`. UCG (`.1`) is the DHCP server.
 
 Unidentified but pingable: `.179`, `.191`, `.241`, `.254`.
 
-Off-VLAN: **Epsilon** (`192.168.0.105`, hostname `WS-EPSILON`, Ubuntu 26.04, RTX 4080) on the main home subnet. It historically ran a Tdarr GPU worker; that worker is **not running** (no container runtime installed).
+Off-VLAN: **Epsilon** (`192.168.0.87`, hostname `EPSILON`, Ubuntu 26.04, RTX 4080 16 GB) on the main home subnet. Rebuilt 2026-12-06: single 2 TB Samsung 9100 PRO NVMe (EFI + ext4), 24 cores, 60 GB RAM, `openssh-server` enabled, operator key installed. No container runtime and no Ollama; the old Tdarr worker is gone. The address moved from `.105` when the machine was rebuilt.
 
 **Reaching the lab from `192.168.0.0/24` (e.g. Epsilon):** ICMP, HTTP/80 to the MetalLB pool, DNS to `.4:53`, `.4:443`, `.4:6443`, and SSH to the Pi nodes and Akasha all work. **SSH to Heimdall (`.4:22`) is blocked from that subnet** — go through `owner-thinkpad` (`.230`) as a `ProxyJump`. Akasha's sshd refuses TCP forwarding, so it does not work as a jump host.
 

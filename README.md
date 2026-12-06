@@ -55,10 +55,11 @@ job.
 
 Two other machines appear in the lab but are not primary hosts:
 
-- **Epsilon** (`192.168.0.105`, `WS-EPSILON`) — Ubuntu 26.04 desktop with an
-  RTX 4080, on the **main home subnet**, not the homelab VLAN. It has historically
-  run a Tdarr GPU transcode worker; that worker is **not running today** (no
-  container runtime is installed on the host). Not managed from this repo.
+- **Epsilon** (`192.168.0.87`, `EPSILON`) — Ubuntu 26.04 desktop with an
+  RTX 4080 16 GB, on the **main home subnet**, not the homelab VLAN. Rebuilt
+  2026-12-06 with a fresh install and a new address (was `.105`); SSH is enabled
+  and reachable from Hermes. No container runtime, no Tdarr. Not managed from
+  this repo.
 - **owner-thinkpad** (`192.168.10.230`) — the operator workstation on the homelab
   VLAN. It holds the operator SSH key and the Nix/sops/colmena toolchain, and is
   the machine the `Hyperion/` provisioning scripts are meant to be run from.

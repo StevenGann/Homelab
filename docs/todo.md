@@ -230,12 +230,14 @@ records and Caddy routes still exist and fail.
       `ghcr.io/pterodactyl/*`) works. Suspected image-pull failure on Thoth.
       Wings is also outdated (1.11.13 vs 1.13.0).
 
-### Epsilon (`192.168.0.105`)
+### Epsilon (`192.168.0.87`)
 
-Hostname `WS-EPSILON`, **Ubuntu 26.04** (the docs said Pop!_OS), RTX 4080, on the
-main home subnet. Historically ran a Tdarr GPU transcode worker, but **Tdarr has
-been fully retired (2026-09)** — the worker is gone and no container runtime is
-needed.
+Hostname `EPSILON` (was `WS-EPSILON`), **Ubuntu 26.04**, RTX 4080, on the main
+home subnet. **Rebuilt 2026-12-06** and came back on a new address — `.105` is
+stale. Fresh install: 2 TB NVMe, 24 cores, 60 GB RAM, `openssh-server` enabled
+with the operator key installed. No container runtime, no Ollama, no Tdarr. The
+rebuilt host is intended to dual-boot with Windows; as of this rewrite the disk
+holds only an EFI partition and the ext4 root.
 
 ---
 
