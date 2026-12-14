@@ -37,6 +37,21 @@
 # Internal-CA root storage location: /data/caddy/pki/authorities/local/root.crt
 # (Caddy's documented internal-CA path; /data is the Compose volume mount.)
 
+
+# ─── Access logging (stewardship evidence) ────────────────────────────────────────────
+# Every site block imports this snippet, so each request produces a JSON access line on
+# stderr → docker journald → journalctl/docker logs. Added for the weekly homelab
+# stewardship service-lifecycle phase, which needs per-route "was this actually used"
+# evidence and previously had none here (only warnings reached the log).
+# Caddy's default logger still carries process warnings; the access lines are routed to
+# the generated log0..logN loggers, which are excluded from the default logger.
+
+(accesslog) {
+    log {
+        output stderr
+    }
+}
+
 :80 {
     handle /ca.crt {
         rewrite * /root.crt
@@ -58,6 +73,7 @@
 # not a Phase 3 addition, because it's the acceptance gate.
 
 komodo.lab {
+    import accesslog
     tls internal
 
     # Single local upstream — passive failure detection (Caddy's default) is enough.
@@ -79,6 +95,7 @@ komodo.lab {
 #     mints an internal cert here too; cloudflared ignores its trust.
 
 auth.lab, auth.stevengann.com {
+    import accesslog
     tls internal
     reverse_proxy 127.0.0.1:9180
 }
@@ -101,6 +118,7 @@ auth.lab, auth.stevengann.com {
 # docs/runbooks/sso-bring-up.md §8.
 
 jf.stevengann.com:7443 {
+    import accesslog
     reverse_proxy 192.168.10.247:30013
 }
 
@@ -111,6 +129,7 @@ jf.stevengann.com:7443 {
 # Ollama's OLLAMA_ORIGINS allows http(s)://ollama.lab past its origin guard.
 
 ollama.lab {
+    import accesslog
     tls internal
     reverse_proxy 192.168.10.144:11434 {
         flush_interval -1
@@ -120,6 +139,7 @@ ollama.lab {
 # ─── OpenWebUI (chat UI for Ollama, on Thoth) ─────────────────────────────────────────
 # Has its own login. WebSocket (socket.io) + streamed tokens — flush_interval -1.
 openwebui.lab {
+    import accesslog
     tls internal
     reverse_proxy 192.168.10.144:3000 {
         flush_interval -1
@@ -130,6 +150,7 @@ openwebui.lab {
 # No native auth — LAN/VPN only. Uses a /ws WebSocket for queue/progress (Caddy
 # proxies WS automatically).
 comfyui.lab {
+    import accesslog
     tls internal
     reverse_proxy 192.168.10.144:8188 {
         flush_interval -1
@@ -142,6 +163,7 @@ comfyui.lab {
 # Caddy proxies it on standard ports via pihole.lab.
 
 pihole.lab {
+    import accesslog
     tls internal
     reverse_proxy 127.0.0.1:8180
 }
@@ -151,6 +173,7 @@ pihole.lab {
 # reachability issue as Pi-hole — Caddy proxies it via technitium.lab.
 
 technitium.lab {
+    import accesslog
     tls internal
     reverse_proxy 127.0.0.1:5380
 }
@@ -159,6 +182,7 @@ technitium.lab {
 # Chat UI served from /data/alfred.html; API calls proxied to Hermes API server.
 
 alfred.lab {
+    import accesslog
     tls internal
 
     handle /v1/* {
@@ -201,6 +225,7 @@ alfred.lab {
 # Ignis has NO built-in auth and serves full read/write vault access, so basic auth
 # is mandatory. WebSocket (live sync) is proxied by Caddy automatically.
 ignis.lab {
+    import accesslog
     tls internal
     basic_auth {
         sydney $2b$10$dvVKLKLF2xftVHILVk65ae.uZhLYg8ksSNdkBT0RAoPXEh4VjuXX.
@@ -210,6 +235,7 @@ ignis.lab {
 
 # ─── Subwave (AI DJ internet radio) ─────────────────────────────────────────────
 https://subwave.lab {
+    import accesslog
     tls internal
     @streams path /stream.mp3 /stream.opus /stream.flac /stream.aac
     handle @streams {
@@ -239,6 +265,7 @@ https://subwave.lab {
 # the internal CA (the default on phones). Port 80 is already nftables-restricted
 # to 192.168.10.0/24, so this is LAN-only. Routes mirror the https block above.
 http://subwave.lab {
+    import accesslog
     @streams path /stream.mp3 /stream.opus /stream.flac /stream.aac
     handle @streams {
         reverse_proxy 192.168.10.91:7702 {
@@ -266,6 +293,7 @@ http://subwave.lab {
 # No built-in auth; mounts are read-only (delete disabled). SSE progress +
 # streamed ZIP downloads need flush_interval -1.
 https://sharedirstat.lab {
+    import accesslog
     tls internal
     reverse_proxy http://192.168.10.92:80 {
         flush_interval -1
@@ -274,6 +302,7 @@ https://sharedirstat.lab {
 
 # ─── ShareDirStat over plain HTTP (Uptime Kuma + non-TLS clients) ───────────
 http://sharedirstat.lab {
+    import accesslog
     reverse_proxy http://192.168.10.92:80 {
         flush_interval -1
     }
@@ -281,12 +310,14 @@ http://sharedirstat.lab {
 
 # ─── ARM (Automatic Ripping Machine — optical disc ripper) ──────────────────
 arm.lab {
+    import accesslog
     tls internal
     reverse_proxy http://192.168.10.144:8081
 }
 
 # ─── Homelable (visual homelab mapper) ──────────────────────────────────────
 homelable.lab {
+    import accesslog
     tls internal
     reverse_proxy http://192.168.10.94:80
 }
@@ -296,6 +327,7 @@ homelable.lab {
 # (internal CA). The app itself also serves self-signed HTTPS on :3443 for
 # direct use, but behind Caddy we proxy plain HTTP :3001 and terminate TLS here.
 bindarr.lab {
+    import accesslog
     tls internal
     reverse_proxy 192.168.10.95:3001
 }
@@ -308,6 +340,7 @@ bindarr.lab {
 # this name is Caddy-fronted, unlike the port-in-URL MetalLB entries.
 
 homarr.lab {
+    import accesslog
     tls internal
     reverse_proxy 192.168.10.53:7575
 }
@@ -316,5 +349,6 @@ homarr.lab {
 # Homarr's own :80 and worked. Now that the A record points at Caddy, the shared
 # :80 file_server would 404 it — redirect instead, so both forms land on https.
 http://homarr.lab {
+    import accesslog
     redir https://{host}{uri} permanent
 }
