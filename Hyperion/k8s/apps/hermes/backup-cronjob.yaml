@@ -49,10 +49,24 @@ spec:
                   gzip -9 -c /tmp/state.db > "$OUT/state.db.gz"
                   rm -f /tmp/state.db
 
+                  # kanban.db is a live WAL database too, and its -wal file
+                  # comes and goes as connections open and checkpoint. Handing
+                  # it to tar produced "tar: ./kanban.db-wal: No such file or
+                  # directory" and, under `set -eu`, aborted the run *after*
+                  # the 18 GB archive was written but before SHA256SUMS and
+                  # last-success — twice on the night of 2026-12-17. Snapshot
+                  # it with .backup instead and keep the trio out of tar.
+                  if [ -f /data/kanban.db ]; then
+                    sqlite3 /data/kanban.db ".backup /tmp/kanban.db"
+                    gzip -9 -c /tmp/kanban.db > "$OUT/kanban.db.gz"
+                    rm -f /tmp/kanban.db
+                  fi
+
                   # Everything that makes Guppy Guppy. Caches and logs are
                   # rebuildable and would multiply the archive size.
                   tar -czf "$OUT/home.tgz" -C /data \
                     --exclude='./state.db*' \
+                    --exclude='./kanban.db*' \
                     --exclude='./cache' \
                     --exclude='./logs' \
                     --exclude='./forensics' \
@@ -67,8 +81,9 @@ spec:
                   date -u +%s > /backups/hermes/last-success
                   echo "backup complete: $TS"
 
-                  # Retention: newest 14. Each run is ~2 GB, so this is ~28 GB on
-                  # a 970 GB share. Raise the number if you want more history.
+                  # Retention: newest 14. A run measures ~18 GB (state.db.gz
+                  # ~0.8 GB + home.tgz ~17 GB), so this is ~250 GB on a 970 GB
+                  # share. Raise the number if you want more history.
                   ls -1d /backups/hermes/2*/ 2>/dev/null | sort | head -n -14 | xargs -r rm -rf
                   echo "retention applied"
               resources:
