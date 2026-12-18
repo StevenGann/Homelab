@@ -35,7 +35,7 @@ services:
 
   # ─── Komodo Core ────────────────────────────────────────────────────────────────────
   komodo-core:
-    image: ghcr.io/moghtech/komodo-core:2.2.0
+    image: ghcr.io/moghtech/komodo-core:2.4.0
     restart: unless-stopped
     depends_on:
       - mongo
