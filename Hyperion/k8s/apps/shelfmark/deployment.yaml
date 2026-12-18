@@ -25,7 +25,7 @@ spec:
       enableServiceLinks: false
       containers:
         - name: shelfmark
-          image: ghcr.io/stevengann/shelfmark:sha-2a87f266325a8d051f0f70fb75a00a43002cbe93
+          image: ghcr.io/stevengann/shelfmark:sha-6f4797b6bed35db9f2b049c2d808e87c41b46ba6
           imagePullPolicy: IfNotPresent
           env:
             - { name: SHELFMARK_DATA_DIR, value: /data }
