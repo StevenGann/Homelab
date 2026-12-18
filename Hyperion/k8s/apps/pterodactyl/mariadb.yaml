@@ -19,7 +19,7 @@ spec:
       nodeSelector: { topology.kubernetes.io/zone: hyperion }
       containers:
         - name: mariadb
-          image: mariadb:11@sha256:7974b628cbb4a37c4108d82f1e1d1123d1857ae3d94ab6fb20b8ad8580c271c8
+          image: mariadb:11.8.10@sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
           envFrom:
             - secretRef: { name: pterodactyl-secret }   # MARIADB_DATABASE/USER/PASSWORD/ROOT_PASSWORD
           args: ["--default-authentication-plugin=mysql_native_password"]

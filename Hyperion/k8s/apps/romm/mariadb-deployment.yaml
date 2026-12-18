@@ -20,7 +20,7 @@ spec:
         topology.kubernetes.io/zone: hyperion
       containers:
         - name: mariadb
-          image: mariadb:11.4
+          image: mariadb:11.4.14@sha256:a106fece95d9c406df814614fb6c7922df0687a04b38810c794223e12758eca0
           env:
             - name: MARIADB_ROOT_PASSWORD
               value: "8bedd00edbd2a635ef483a641014c43b"

@@ -56,7 +56,7 @@ spec:
             limits:   { cpu: "1",    memory: "768Mi" }   # yt-dlp + ffmpeg muxing
         # ── (2) MariaDB 11 — datadir on its own local-path PVC (NOT NFS) ──────
         - name: mariadb
-          image: mariadb:11@sha256:7974b628cbb4a37c4108d82f1e1d1123d1857ae3d94ab6fb20b8ad8580c271c8
+          image: mariadb:11.8.10@sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
           env:
             - { name: MARIADB_ROOT_PASSWORD, valueFrom: { secretKeyRef: { name: youtarr-secret, key: MARIADB_ROOT_PASSWORD } } }
             - { name: MARIADB_DATABASE,      valueFrom: { secretKeyRef: { name: youtarr-secret, key: MARIADB_DATABASE } } }
