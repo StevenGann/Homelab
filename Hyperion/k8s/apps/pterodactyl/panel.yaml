@@ -13,7 +13,7 @@ metadata:
   namespace: pterodactyl
   labels: { app: pterodactyl, component: panel }
 spec:
-  replicas: 1
+  replicas: 0   # 2026-12-18: stopped for the Pterodactyl v2.0.0 upgrade
   strategy: { type: Recreate }
   selector:
     matchLabels: { app: pterodactyl, component: panel }
