@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata: { name: musicseerr, namespace: musicseerr, labels: { app: musicseerr, homelab.lab/auto-refresh: "true" } }
 spec:
-  replicas: 1
+  replicas: 0   # 2026-12-18: stopped for the DroppedNeedle v2 -> v3 upgrade
   strategy: { type: Recreate }
   selector: { matchLabels: { app: musicseerr } }
   template:
