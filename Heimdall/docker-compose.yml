@@ -57,7 +57,11 @@ services:
       - KOMODO_DISABLE_USER_REGISTRATION=true
       - TZ=America/Chicago
     volumes:
-      - /opt/Homelab/Heimdall/komodo-data/keys:/etc/komodo/keys
+      # Core keeps its key pair and (from v2.4) the encryption key in /config/keys.
+      # It was mounted at /etc/komodo/keys, which Core never used: every container
+      # recreation gave it a fresh key pair, and Periphery (pinned to the old
+      # public key) refused to connect. Fixed 2026-12-18 for the v2.4 upgrade.
+      - /opt/Homelab/Heimdall/komodo-data/keys:/config/keys
       - /opt/Homelab/Heimdall/komodo-data/repos:/etc/komodo/repos
       - /opt/Homelab/Heimdall/komodo-data/backups:/etc/komodo/backups
     logging:
