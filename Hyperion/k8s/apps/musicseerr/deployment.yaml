@@ -23,7 +23,7 @@ spec:
           volumeMounts:
             - { name: config, mountPath: /app/config }
             - { name: cache, mountPath: /app/cache }
-            - { name: music, mountPath: /data/media/music, readOnly: true }   # Akasha Music (NFS, RO)
+            - { name: music, mountPath: /data/media/music }   # Akasha Music (NFS, RW: v3 holds downloads until the library folder is writable; Library Management automation stays off)
             - { name: downloads, mountPath: /data/downloads }                 # Akasha Downloads (NFS, RW)
           startupProbe:    { tcpSocket: { port: 8688 }, failureThreshold: 30, periodSeconds: 5 }
           readinessProbe:  { httpGet: { path: /health, port: 8688 }, periodSeconds: 15 }

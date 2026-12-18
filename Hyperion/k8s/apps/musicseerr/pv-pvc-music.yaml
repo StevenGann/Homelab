@@ -5,10 +5,12 @@
 # same NFS export is what lets another namespace mount it. NFS has no
 # exclusivity, so two PVs over one export is safe; a block device would not be.
 #
-# Mounted READ-ONLY in the deployment. DroppedNeedle only needs to read the
-# library to scan, match and serve it. Lidarr still owns writes to this tree,
-# and Library Management (which moves and rewrites files) should not be switched
-# on until that ownership is settled.
+# Mounted READ-WRITE since 2026-12-18 (DroppedNeedle v3). v2 only read the
+# library, so the mount was read-only; v3 holds every download until the
+# library folder is writable, and the 173 requests queued since November were
+# waiting on it. Lidarr still writes to this tree - Library Management's
+# automatic organizing stays off (root_assignments empty) so DroppedNeedle only
+# adds files it downloaded; it never replaces a file whose name is taken.
 apiVersion: v1
 kind: PersistentVolume
 metadata:
