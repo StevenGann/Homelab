@@ -13,7 +13,7 @@ metadata:
   namespace: pterodactyl
   labels: { app: pterodactyl, component: panel }
 spec:
-  replicas: 0   # 2026-12-18: stopped for the Pterodactyl v2.0.0 upgrade
+  replicas: 1
   strategy: { type: Recreate }
   selector:
     matchLabels: { app: pterodactyl, component: panel }
@@ -30,7 +30,7 @@ spec:
         - name: panel
           # Official image bundles nginx + php-fpm + cron + queue worker via supervisord
           # when APP_ENVIRONMENT_ONLY=false. arm64-verified (v1.11.11).
-          image: ghcr.io/pterodactyl/panel:v1.15.3@sha256:e03af7c4d10b49d385c5d0c233078215ac4bd4f9e8321c597f52a4342a7e99fa
+          image: ghcr.io/pterodactyl/panel:v2.0.0@sha256:96af434e54eef2b2d30e1d451452ace011de98ce68509b2c28738365d1f079f1
           env:
             - { name: APP_ENV,             value: "production" }
             - { name: APP_ENVIRONMENT_ONLY, value: "false" }   # run web + queue + schedule together
