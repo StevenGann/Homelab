@@ -28,7 +28,7 @@ spec:
         # Weights are pulled at pod start (274 MB, ~10 s) rather than baked into
         # an image or held on a PVC. The pull needs egress to registry.ollama.ai.
         - name: pull-model
-          image: ollama/ollama:0.40.14
+          image: ollama/ollama:0.40.25@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
           imagePullPolicy: IfNotPresent
           command:
             - sh
@@ -54,7 +54,7 @@ spec:
             - { name: tmp, mountPath: /tmp }
       containers:
         - name: embeddings
-          image: ollama/ollama:0.40.14
+          image: ollama/ollama:0.40.25@sha256:d77166071334b4e4f1047054cbf9492e444b2d34dcd4b4dea571ef3aeeed896d
           imagePullPolicy: IfNotPresent
           command: ["ollama", "serve"]
           env:
