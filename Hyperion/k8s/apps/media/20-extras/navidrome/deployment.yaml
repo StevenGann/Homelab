@@ -24,7 +24,7 @@ spec:
           env:
             - { name: ND_MUSICFOLDER, value: "/music" }
             - { name: ND_DATAFOLDER,  value: "/data" }
-            - { name: ND_SCANSCHEDULE, value: "@every 6h" }
+            - { name: ND_SCANNER_SCHEDULE, value: "@every 6h" }
             - { name: ND_LOGLEVEL,    value: "info" }
             - { name: ND_PORT,        value: "4533" }
             - { name: ND_BASEURL,     value: "" }
