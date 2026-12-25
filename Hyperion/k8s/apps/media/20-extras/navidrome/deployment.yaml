@@ -20,7 +20,7 @@ spec:
         fsGroup: 568
       containers:
         - name: navidrome
-          image: deluan/navidrome:latest@sha256:9fa40b3d8dec43ceb2213d1fa551da3dcfef6ac6d19c2e534efb92527c2bafd2
+          image: deluan/navidrome:latest@sha256:3df0fca81d2b81d3ccff31ab654dff091f87925aaf88ff1724fc4a6baed2e04f
           env:
             - { name: ND_MUSICFOLDER, value: "/music" }
             - { name: ND_DATAFOLDER,  value: "/data" }
