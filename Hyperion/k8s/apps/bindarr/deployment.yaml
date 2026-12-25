@@ -21,7 +21,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: bindarr
-          image: ghcr.io/thenotoriousjeremy/bindarr:1.8.5
+          image: ghcr.io/thenotoriousjeremy/bindarr:2.0.2@sha256:66a3dadbe0dfb55b334466e960f3269f343e6ca88532a4938910ca58b91996bd
           env:
             # Behind Caddy (tls internal) — one TLS-terminating hop, so TRUST_PROXY
             # makes rate limiting see the real client IP from X-Forwarded-For.
