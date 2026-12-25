@@ -20,7 +20,7 @@ spec:
         topology.kubernetes.io/zone: hyperion
       containers:
         - name: romm
-          image: rommapp/romm:4.9.2@sha256:c81778afcafe7c865bdf156d1c62349aec3dfca3aca5ec0d6c2c2e8bfa9fb071
+          image: rommapp/romm:5.5.2@sha256:2a25d29b01e74189b6d64565a9a71ca4c5bd578a2acf45abdc13477599da7076
           env:
             - name: DB_HOST
               value: romm-db
@@ -80,8 +80,8 @@ spec:
               path: /api/heartbeat
               port: 8080
             initialDelaySeconds: 15
-            periodSeconds: 5
-            failureThreshold: 30
+            periodSeconds: 15
+            failureThreshold: 240     # v5 first start runs long migrations; was 30x5s = 150s
             timeoutSeconds: 5
           readinessProbe:
             httpGet:
