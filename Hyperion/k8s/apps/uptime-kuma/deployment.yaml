@@ -43,8 +43,8 @@ spec:
             initialDelaySeconds: 15
             periodSeconds: 10
           resources:
-            requests: { cpu: 50m, memory: 128Mi }
-            limits: { memory: 512Mi }
+            requests: { cpu: 50m, memory: 512Mi }
+            limits: { memory: 2Gi }   # v1->v2 migration over 12M heartbeats OOMKilled at 512Mi
       volumes:
         - name: data
           persistentVolumeClaim:
