@@ -11,7 +11,7 @@ spec:
       nodeSelector: { topology.kubernetes.io/zone: hyperion }
       containers:
         - name: postgres
-          image: postgres:18.1
+          image: postgres:18.7@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
           env:
             - { name: POSTGRES_USER, value: "jellystat" }
             - name: POSTGRES_PASSWORD

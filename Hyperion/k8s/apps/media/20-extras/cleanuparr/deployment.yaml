@@ -21,7 +21,7 @@ spec:
         fsGroup: 568
       containers:
         - name: cleanuparr
-          image: ghcr.io/cleanuparr/cleanuparr:2.3.3@sha256:d20efe405d4144e87736c25123cd22992fa4a76c9d80d7467ca5313b92107e4a
+          image: ghcr.io/cleanuparr/cleanuparr:2.11.5@sha256:0280612b25c544389bd48e9c2ee638f5c64b4ee64d9670c43dc4f83b398c7cb8
           command:
             - /bin/bash
             - -c

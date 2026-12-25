@@ -25,7 +25,7 @@ spec:
           # multi-arch (amd64+arm64) — Hyperion is Pi 5 arm64.
           # NOTE: repo name must be all-lowercase (containerd rejects the
           # upstream's "SikamikanikoBG" casing as InvalidImageName on pull).
-          image: ghcr.io/sikamikanikobg/patzer:7.14.0
+          image: ghcr.io/sikamikanikobg/patzer:7.40.0@sha256:bc59ea5ac9ce733ecde7401c56c6b20daa81f755916771f3e253068a931eaeae
           imagePullPolicy: IfNotPresent
           env:
             # PORT/HOST/DB_PATH/STOCKFISH_PATH are baked into the image
