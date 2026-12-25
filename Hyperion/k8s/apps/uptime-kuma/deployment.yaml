@@ -30,9 +30,13 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /app/data
+          # v1->v2 migration holds startup for minutes: keep liveness from killing it mid-way
+          startupProbe:
+            httpGet: { path: /, port: 3001 }
+            periodSeconds: 15
+            failureThreshold: 80
           livenessProbe:
             httpGet: { path: /, port: 3001 }
-            initialDelaySeconds: 45
             periodSeconds: 30
           readinessProbe:
             httpGet: { path: /, port: 3001 }
