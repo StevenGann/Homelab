@@ -19,7 +19,7 @@ spec:
                                            # feeds to uvicorn --port → crash. Disable the injection.
       containers:
         - name: suggestarr
-          image: ciuse99/suggestarr:v2.8.0@sha256:3db37a8756f6d79efd2536d5834709e7e0d3f32df8e5abf53977c1f742c785ea
+          image: ciuse99/suggestarr:v3.8.0@sha256:5245450a1e8c49f738c68461dbfe36769c802ab34e51b786ed8ae112e547e27e
           env:
             - { name: TZ,             value: "America/Los_Angeles" }
             - { name: LOG_LEVEL,      value: "info" }
