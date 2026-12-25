@@ -16,7 +16,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: frontend
-          image: ghcr.io/pouzor/homelable-frontend:latest
+          image: ghcr.io/pouzor/homelable-frontend:latest@sha256:7daa0cab8c23be473b683f3759ca6cc1099af055cf09ab88108b4e1e14303864
           imagePullPolicy: Always
           ports:
             - { name: http, containerPort: 80 }

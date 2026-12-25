@@ -29,7 +29,7 @@ spec:
         # both, exits if either dies). Runs as root (drops icecast via sudo).
         # ---------------------------------------------------------------
         - name: broadcast
-          image: ghcr.io/perminder-klair/subwave-broadcast:latest
+          image: ghcr.io/perminder-klair/subwave-broadcast:latest@sha256:e60524205f17ae211efbae3c2de86760d8a2b29dd26c827d7b33964a3a71cb88
           imagePullPolicy: Always
           env:
             - name: TZ
@@ -76,7 +76,7 @@ spec:
         # analyzer over localhost:8080 (single pod, shared network namespace).
         # ---------------------------------------------------------------
         - name: controller
-          image: ghcr.io/perminder-klair/subwave-controller:latest
+          image: ghcr.io/perminder-klair/subwave-controller:latest@sha256:fb9c3262eb325eece0df40082d5621f4ad2f54264df71377756a3d7422376c3f
           imagePullPolicy: Always
           env:
             - name: NODE_ENV
@@ -178,7 +178,7 @@ spec:
         # controller over localhost:7701 (shared pod network namespace).
         # ---------------------------------------------------------------
         - name: web
-          image: ghcr.io/perminder-klair/subwave-web:latest
+          image: ghcr.io/perminder-klair/subwave-web:latest@sha256:fa50b39ceda3a1150d3dfdbec8220287b5676f7940b762e747ac0bf39cd45130
           imagePullPolicy: Always
           env:
             - name: NODE_ENV
@@ -222,7 +222,7 @@ spec:
         # pre-fetches into /var/sub-wave/analyze-tmp.
         # ---------------------------------------------------------------
         - name: analyzer
-          image: ghcr.io/perminder-klair/subwave-analyzer:latest
+          image: ghcr.io/perminder-klair/subwave-analyzer:latest@sha256:2c49e00704753fddb9bf63af2557abc875378dc68eedf82011da9a803cfedbb1
           imagePullPolicy: Always
           env:
             - name: TZ

@@ -16,7 +16,7 @@ spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: backend
-          image: ghcr.io/pouzor/homelable-backend:latest
+          image: ghcr.io/pouzor/homelable-backend:latest@sha256:a1e0cf0c138dcf3d5d07036079fa33fef5b6d37d55410f7dce9a367ea3e5f431
           imagePullPolicy: Always
           envFrom:
             - configMapRef: { name: homelable-config }

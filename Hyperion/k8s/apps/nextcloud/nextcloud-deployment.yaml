@@ -16,7 +16,7 @@ spec:
       nodeSelector: { topology.kubernetes.io/zone: hyperion }
       containers:
         - name: nextcloud
-          image: lscr.io/linuxserver/nextcloud:latest
+          image: lscr.io/linuxserver/nextcloud:latest@sha256:9af5c1e9fac6f1c2d10389a53605c09cdf09f47f108418de673b563bafbbb0f5
           imagePullPolicy: Always
           env:
             - { name: PUID, value: "568" }

@@ -45,7 +45,7 @@ spec:
             - { name: vaults, mountPath: /vaults }
       containers:
         - name: ignis
-          image: nobbe/ignis:latest
+          image: nobbe/ignis:latest@sha256:d5ebd8f6ece03302a3788fd1e2b967594dcd803939fb024956e0a3ea00b3270f
           imagePullPolicy: IfNotPresent
           env:
             - { name: TZ,  value: "America/Los_Angeles" }

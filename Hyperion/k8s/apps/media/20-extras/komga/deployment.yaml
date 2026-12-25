@@ -20,7 +20,7 @@ spec:
         fsGroup: 568
       containers:
         - name: komga
-          image: gotson/komga:latest
+          image: gotson/komga:latest@sha256:3585021bc37f2a6dd4247c7501c918cf5d760f4e20aaded6cbdc02730369e115
           env:
             - { name: TZ, value: "America/Los_Angeles" }
             - { name: KOMGA_LIBRARIES_SCAN_CRON, value: "0 */6 * * *" }  # scan every 6h

@@ -10,7 +10,7 @@ spec:
       nodeSelector: { topology.kubernetes.io/zone: hyperion }
       containers:
         - name: redis
-          image: redis:7-alpine
+          image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
           ports: [ { name: redis, containerPort: 6379 } ]
           readinessProbe: { tcpSocket: { port: 6379 }, periodSeconds: 10 }
           resources:
