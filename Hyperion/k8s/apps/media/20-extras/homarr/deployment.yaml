@@ -16,7 +16,7 @@ spec:
       nodeSelector: { topology.kubernetes.io/zone: hyperion }
       containers:
         - name: homarr
-          image: ghcr.io/homarr-labs/homarr:v1.77.2@sha256:d60120a04536ded5d8c3a478192dca549c3f16cae2f809ab094f95f011bb74e6
+          image: ghcr.io/homarr-labs/homarr:v2.17.1@sha256:b0b3ce2b5c025331b78c899938eefc56e073bfe973cb387a0d44957cf60ef33a
           env:
             - { name: TZ, value: "America/Los_Angeles" }
             # ─── SSO via Authentik (OIDC) ─────────────────────────────────────
