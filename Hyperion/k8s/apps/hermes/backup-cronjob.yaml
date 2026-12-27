@@ -24,7 +24,12 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 2
-      activeDeadlineSeconds: 3600
+      # 3600 was the pre-retry budget and a single pass already runs
+      # 33-40 min; the retry loop added on 2026-12-26 can need a second
+      # full archive, and on 2026-12-27 the job was killed at exactly
+      # 04:17 UTC with home.tgz written and no SHA256SUMS. Give it room
+      # for three passes (3 x ~33 min + 2 sleeps = ~100 min).
+      activeDeadlineSeconds: 7200
       template:
         spec:
           restartPolicy: Never
