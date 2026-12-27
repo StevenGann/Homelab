@@ -64,16 +64,35 @@ spec:
 
                   # Everything that makes Guppy Guppy. Caches and logs are
                   # rebuildable and would multiply the archive size.
-                  tar -czf "$OUT/home.tgz" -C /data \
-                    --exclude='./state.db*' \
-                    --exclude='./kanban.db*' \
-                    --exclude='./cache' \
-                    --exclude='./logs' \
-                    --exclude='./forensics' \
-                    --exclude='./.gitwork' \
-                    --exclude='./home/.cache' \
-                    --exclude='./home/.npm-global' \
-                    .
+                  # The excludes are still not race-proof: busybox tar has to
+                  # stat the entry before it decides to skip it, so a -wal that
+                  # checkpoints away in that instant still aborts the run (it
+                  # did again on 2026-12-26: 03:21:06 "No such file or
+                  # directory", archive finished, no SHA256SUMS, last-success
+                  # not advanced). Retry the archive instead of trusting it.
+                  attempt=1
+                  while :; do
+                    if tar -czf "$OUT/home.tgz" -C /data \
+                      --exclude='./state.db*' \
+                      --exclude='./kanban.db*' \
+                      --exclude='./cache' \
+                      --exclude='./logs' \
+                      --exclude='./forensics' \
+                      --exclude='./.gitwork' \
+                      --exclude='./home/.cache' \
+                      --exclude='./home/.npm-global' \
+                      .; then
+                      break
+                    fi
+                    echo "tar attempt $attempt failed; retrying in 15s"
+                    rm -f "$OUT/home.tgz"
+                    attempt=$((attempt + 1))
+                    if [ "$attempt" -gt 3 ]; then
+                      echo "tar failed after 3 attempts"
+                      exit 1
+                    fi
+                    sleep 15
+                  done
 
                   ( cd "$OUT" && find . -type f ! -name SHA256SUMS -exec sha256sum {} \; | sort -k2 > SHA256SUMS )
 
