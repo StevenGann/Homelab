@@ -7,3 +7,8 @@ resources:
   - backups-pv-pvc.yaml
   - deployment.yaml
   - service.yaml
+configMapGenerator:
+  - name: minecraft-bridge-script
+    files:
+      - bridge.py=bridge/bridge.py
+

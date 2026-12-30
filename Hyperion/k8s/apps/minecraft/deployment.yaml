@@ -63,7 +63,37 @@ spec:
           resources:
             requests: { cpu: "500m", memory: "1Gi" }
             limits: { memory: "4Gi" }
+        # ── Minecraft <-> Discord bridge (no server changes) ────────────────
+        # Reads Horizon's control API on 127.0.0.1 (shares the pod's loopback),
+        # posts in-game chat to Discord #minecraft through a channel webhook, and
+        # relays channel/thread replies back into the game with tellraw.
+        # Script: bridge/bridge.py (ConfigMap minecraft-bridge-script).
+        - name: discord-bridge
+          image: python:3.12-slim
+          imagePullPolicy: IfNotPresent
+          command: ["python3", "-u", "/bridge/bridge.py"]
+          env:
+            - name: DISCORD_BOT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: minecraft-discord
+                  key: DISCORD_BOT_TOKEN
+            - { name: DISCORD_CHANNEL_ID, value: "1197701830738714634" }   # #minecraft
+            - { name: DISCORD_GUILD_ID, value: "1149216582564839426" }
+            - { name: DISCORD_BOT_USER_ID, value: "1511250235739869356" }
+            - { name: HORIZON_API_JSON, value: "/data/.horizon/api.json" }
+          securityContext:
+            runAsUser: 999          # horizon: read /data/.horizon/api.json (0600)
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: world, mountPath: /data, readOnly: true }
+            - { name: bridge-script, mountPath: /bridge, readOnly: true }
+          resources:
+            requests: { cpu: "10m", memory: "64Mi" }
+            limits: { memory: "192Mi" }
       volumes:
         - { name: world, persistentVolumeClaim: { claimName: minecraft-world } }
         - { name: resources, persistentVolumeClaim: { claimName: minecraft-resources } }
         - { name: backups, persistentVolumeClaim: { claimName: minecraft-backups } }
+        - { name: bridge-script, configMap: { name: minecraft-bridge-script } }
