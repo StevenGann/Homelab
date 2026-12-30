@@ -30,7 +30,7 @@ API_JSON = os.environ.get("HORIZON_API_JSON", "/data/.horizon/api.json")
 HOST_HEADER = os.environ.get("HORIZON_HOST_HEADER", "")   # tests only (port-forward)
 DRY = os.environ.get("BRIDGE_DRY", "") == "1"
 EVENT_TYPES = "chat"
-MENTION_RE = re.compile(r"@\s?(?:guppy|guppi)\b", re.IGNORECASE)
+MENTION_RE = re.compile(r"gup", re.IGNORECASE)
 
 
 def log(*a):
