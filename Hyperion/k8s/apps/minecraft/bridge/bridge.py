@@ -1,36 +1,35 @@
 #!/usr/bin/env python3
-"""Minecraft <-> Discord bridge for the Horizon server.
+"""Minecraft chat -> Guppy (Hermes) -> Minecraft chat.
 
-No server changes: it reads the server's chat through Horizon's own control
-API (loopback, token in /data/.horizon/api.json) and writes replies back with
-tellraw through the same API.
+No server changes: chat is read from Horizon's control API on loopback
+(token in /data/.horizon/api.json) and the answer goes back in as tellraw
+through the same API.
 
-  in-game chat  -> Discord #minecraft, posted through a channel webhook whose
-                   username is the player (an "@guppy" becomes a real mention
-                   of the Hermes bot).
-  Discord (and the threads Hermes opens) -> in-game chat via tellraw.
+An in-game message that mentions @guppy is sent to the Hermes API server as a
+turn on a dedicated session (X-Hermes-Session-Id), and Guppy's answer is spoken
+back into game chat as <GUPPI> ... — plain text, split into chat-sized lines.
 
-Runs as a sidecar in the minecraft pod so it shares the loopback the API
-listens on.
+Runs as a sidecar in the minecraft pod so it shares the loopback the Horizon
+API listens on.
 """
 import json
 import os
+import queue
 import re
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
 
-BOT_TOKEN = os.environ.get("DISCORD_BOT_TOKEN", "").strip()
-CHANNEL_ID = os.environ.get("DISCORD_CHANNEL_ID", "1197701830738714634")
-GUILD_ID = os.environ.get("DISCORD_GUILD_ID", "1149216582564839426")
-BOT_USER_ID = os.environ.get("DISCORD_BOT_USER_ID", "1511250235739869356")
+HERMES_URL = os.environ.get("HERMES_API_URL", "http://hermes-api.hermes.svc.cluster.local:8646").rstrip("/")
+HERMES_KEY = os.environ.get("HERMES_API_KEY", "").strip()
+SESSION_ID = os.environ.get("HERMES_SESSION_ID", "minecraft-chat")
+SPEAKER = os.environ.get("HERMES_SPEAKER_NAME", "GUPPI")
 API_JSON = os.environ.get("HORIZON_API_JSON", "/data/.horizon/api.json")
 HOST_HEADER = os.environ.get("HORIZON_HOST_HEADER", "")   # tests only (port-forward)
 DRY = os.environ.get("BRIDGE_DRY", "") == "1"
-DISCORD = "https://discord.com/api/v10"
-UA = "DiscordBot (https://github.com/stevengann/homelab, 1.0)"
-EVENT_TYPES = "chat,join,leave,death,kick"
+EVENT_TYPES = "chat"
 MENTION_RE = re.compile(r"@\s?(?:guppy|guppi)\b", re.IGNORECASE)
 
 
@@ -40,7 +39,7 @@ def log(*a):
 
 def http_json(url, method="GET", body=None, headers=None, timeout=20):
     data = None
-    h = {"User-Agent": UA}
+    h = {"User-Agent": "hermes-minecraft-bridge/1.0"}
     if headers:
         h.update(headers)
     if body is not None:
@@ -63,15 +62,11 @@ def http_json(url, method="GET", body=None, headers=None, timeout=20):
         return None
 
 
-def dapi(method, path, body=None):
-    return http_json(DISCORD + path, method, body, {"Authorization": "Bot " + BOT_TOKEN})
-
-
 _api = None
 
 
 def horizon(method, path, body=None):
-    """Call Horizon's control API (supervisor). Reloads api.json after a failure."""
+    """Horizon's control API (the supervisor on 127.0.0.1). Reload api.json on failure."""
     global _api
     for attempt in (0, 1):
         if _api is None:
@@ -92,76 +87,102 @@ def horizon(method, path, body=None):
     return None
 
 
-def translate(text):
-    """Turn an in-game @guppy into a real Discord mention of the bot."""
-    return MENTION_RE.sub("<@%s>" % BOT_USER_ID, text)
+def clean(text):
+    """Plain text for Minecraft chat: no markdown fences, emphasis or headings."""
+    text = re.sub(r"```[a-zA-Z0-9_-]*\n?(.*?)```", r"\1", text, flags=re.S)
+    text = text.replace("**", "").replace("__", "").replace("`", "")
+    text = re.sub(r"^\s*#{1,6}\s*", "", text, flags=re.M)
+    text = re.sub(r"^\s*[*-]\s+", "", text, flags=re.M)
+    # the model sometimes prefixes its own name — the bridge adds it
+    text = re.sub(r"^\s*<?\s*%s\s*>?\s*:?\s*" % re.escape(SPEAKER), "", text, flags=re.I)
+    return text.strip()
 
 
-_webhook = None
+def chunks(text, limit=240, most=8):
+    out = []
+    for line in clean(text).splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        while len(line) > limit:
+            cut = line.rfind(" ", 0, limit)
+            if cut < limit // 2:
+                cut = limit
+            out.append(line[:cut].rstrip())
+            line = line[cut:].strip()
+        out.append(line)
+    if len(out) > most:
+        out = out[:most]
+        out[-1] = out[-1][: limit - 1].rstrip() + "…"
+    return out
 
 
-def webhook():
-    global _webhook
-    if _webhook:
-        return _webhook
-    hooks = dapi("GET", "/channels/%s/webhooks" % CHANNEL_ID) or []
-    for h in hooks:
-        if h.get("name") == "Minecraft" and h.get("token"):
-            _webhook = (h["id"], h["token"])
-            return _webhook
-    h = dapi("POST", "/channels/%s/webhooks" % CHANNEL_ID, {"name": "Minecraft"})
-    if h and h.get("token"):
-        _webhook = (h["id"], h["token"])
-        log("created channel webhook", h["id"])
-    return _webhook
-
-
-def webhook_post(content, username="Minecraft", mentions=True):
-    w = webhook()
-    if not w:
-        return
-    body = {"content": content[:1900], "username": username[:80]}
-    body["allowed_mentions"] = {"parse": ["users"]} if mentions else {"parse": []}
-    if DRY:
-        log("DRY discord <-", username, repr(content[:120]))
-        return
-    http_json("%s/webhooks/%s/%s" % (DISCORD, w[0], w[1]), "POST", body)
-
-
-def tellraw(segments):
-    """segments: [(text, colour or None), ...]"""
-    comp = []
-    for text, colour in segments:
-        d = {"text": text}
-        if colour:
-            d["color"] = colour
-        comp.append(d)
+def tellraw(speaker, text):
+    comp = [
+        {"text": "<", "color": "gray"},
+        {"text": speaker, "color": "aqua"},
+        {"text": "> ", "color": "gray"},
+        {"text": text},
+    ]
     line = "tellraw @a " + json.dumps(comp, ensure_ascii=False)
     if DRY:
-        log("DRY minecraft <-", line[:160])
+        log("DRY tellraw", line[:160])
         return
-    r = horizon("POST", "/command", {"line": line})
-    if r is None:
+    if horizon("POST", "/command", {"line": line}) is None:
         log("tellraw failed")
 
 
-def handle_event(ev):
-    kind = ev.get("type")
-    name = ev.get("name") or ev.get("display_name") or "?"
-    if kind == "chat":
-        msg = ev.get("message", "")
-        webhook_post(translate(msg), username=name, mentions=True)
-    elif kind == "death":
-        webhook_post("%s died" % name, mentions=False)
-    elif kind == "join":
-        webhook_post("%s joined the game" % name, mentions=False)
-    elif kind == "leave":
-        webhook_post("%s left the game" % name, mentions=False)
-    elif kind == "kick":
-        webhook_post("%s was kicked" % name, mentions=False)
+def ask_hermes(player, message):
+    prompt = (
+        "[Minecraft chat] %s says: %s\n\n"
+        "(You are Guppy, replying in the Minecraft server's chat as <%s>. "
+        "Answer in one or two short plain-text lines; no markdown, no code blocks.)"
+        % (player, message, SPEAKER)
+    )
+    if DRY:
+        log("DRY hermes <-", repr(prompt[:120]))
+        return "pong (dry)"
+    r = http_json(
+        HERMES_URL + "/v1/chat/completions",
+        "POST",
+        {"model": "hermes-agent", "messages": [{"role": "user", "content": prompt}], "stream": False},
+        {"Authorization": "Bearer " + HERMES_KEY, "X-Hermes-Session-Id": SESSION_ID, "Accept": "application/json"},
+        timeout=600,
+    )
+    if not r:
+        return None
+    try:
+        return (r["choices"][0]["message"]["content"] or "").strip()
+    except Exception as e:  # noqa: BLE001
+        log("bad hermes response:", e, str(r)[:200])
+        return None
 
 
-def mc_to_discord_forever():
+def worker(q):
+    while True:
+        player, message = q.get()
+        t0 = time.time()
+        log("ask <-", player, repr(message[:120]))
+        answer = ask_hermes(player, message)
+        if not answer:
+            tellraw(SPEAKER, "(no answer — Hermes did not reply)")
+            log("no answer in", round(time.time() - t0, 1), "s")
+            continue
+        lines = chunks(answer)
+        log("answer ->", round(time.time() - t0, 1), "s,", len(lines), "line(s)")
+        for line in lines:
+            tellraw(SPEAKER, line)
+            time.sleep(0.3)
+
+
+def main():
+    if not HERMES_KEY:
+        log("HERMES_API_KEY is empty; refusing to start")
+        sys.exit(1)
+    log("bridge starting:", HERMES_URL, "session", SESSION_ID, "dry" if DRY else "")
+    q = queue.Queue()
+    threading.Thread(target=worker, args=(q,), daemon=True).start()
+
     r = horizon("GET", "/events?since=0&types=%s" % EVENT_TYPES)
     cursor = (r or {}).get("next", 0)
     log("events cursor at", cursor)
@@ -169,64 +190,16 @@ def mc_to_discord_forever():
         r = horizon("GET", "/events?since=%s&types=%s" % (cursor, EVENT_TYPES))
         if r is not None:
             for ev in r.get("events", []):
-                try:
-                    handle_event(ev)
-                except Exception as e:  # noqa: BLE001
-                    log("event error", e)
+                if ev.get("type") != "chat":
+                    continue
+                msg = ev.get("message", "")
+                if not MENTION_RE.search(msg):
+                    continue
+                name = ev.get("name") or "?"
+                q.put((name, msg))
+                log("mention", name, repr(msg[:120]))
             cursor = r.get("next", cursor)
         time.sleep(1)
-
-
-def relay_msg(name, content, where=""):
-    if not content:
-        return
-    tag = "[Discord%s]" % ("/" + where if where else "")
-    tellraw([(tag + " ", "dark_aqua"), (name + ": ", "aqua"), (content, None)])
-
-
-def discord_to_mc_forever():
-    r = dapi("GET", "/channels/%s/messages?limit=1" % CHANNEL_ID)
-    cursor = int(r[0]["id"]) if r else 0
-    threads = {}  # thread id -> last relayed message id
-    log("discord channel cursor at", cursor)
-    while True:
-        msgs = dapi("GET", "/channels/%s/messages?after=%s&limit=100" % (CHANNEL_ID, cursor))
-        if msgs:
-            for m in sorted(msgs, key=lambda x: int(x["id"])):
-                cursor = max(cursor, int(m["id"]))
-                if m.get("webhook_id"):
-                    continue  # our own posts (in-game chat mirrored out)
-                a = m.get("author") or {}
-                name = a.get("global_name") or a.get("username") or "?"
-                relay_msg(name, (m.get("content") or "").strip())
-        active = dapi("GET", "/guilds/%s/threads/active" % GUILD_ID) or {}
-        for t in active.get("threads", []):
-            if t.get("parent_id") != CHANNEL_ID:
-                continue
-            tid = t["id"]
-            if tid not in threads:
-                threads[tid] = int(tid)  # thread id is the message it started from
-            tm = dapi("GET", "/channels/%s/messages?after=%s&limit=100" % (tid, threads[tid]))
-            if tm:
-                for m in sorted(tm, key=lambda x: int(x["id"])):
-                    threads[tid] = max(threads[tid], int(m["id"]))
-                    if m.get("webhook_id"):
-                        continue
-                    a = m.get("author") or {}
-                    name = a.get("global_name") or a.get("username") or "?"
-                    relay_msg(name, (m.get("content") or "").strip(), where=t.get("name", ""))
-        time.sleep(2)
-
-
-def main():
-    if not BOT_TOKEN:
-        log("DISCORD_BOT_TOKEN is empty; refusing to start")
-        sys.exit(1)
-    log("bridge starting: channel", CHANNEL_ID, "bot", BOT_USER_ID, "dry" if DRY else "")
-    import threading
-    t = threading.Thread(target=mc_to_discord_forever, daemon=True)
-    t.start()
-    discord_to_mc_forever()
 
 
 if __name__ == "__main__":
