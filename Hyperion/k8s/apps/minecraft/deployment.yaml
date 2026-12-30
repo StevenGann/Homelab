@@ -25,7 +25,7 @@ spec:
         # local-path volumes arrive root-owned; the image runs as user `horizon`.
         # Top folder only: everything below it is created by horizon itself.
         - name: own-data
-          image: ghcr.io/stevengann/horizon-server:main
+          image: ghcr.io/stevengann/horizon-server:sha-b447c055
           imagePullPolicy: IfNotPresent
           command: ["sh", "-c", "chown horizon:horizon /data || true"]
           securityContext: { runAsUser: 0, allowPrivilegeEscalation: false }
@@ -33,7 +33,7 @@ spec:
             - { name: world, mountPath: /data }
       containers:
         - name: horizon
-          image: ghcr.io/stevengann/horizon-server:main
+          image: ghcr.io/stevengann/horizon-server:sha-b447c055
           imagePullPolicy: IfNotPresent
           env:
             - { name: HORIZON_EULA, value: "true" }
