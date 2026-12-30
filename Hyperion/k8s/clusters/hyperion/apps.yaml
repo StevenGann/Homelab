@@ -555,3 +555,19 @@ spec:
   dependsOn: [ { name: metallb-config } ]   # LoadBalancer IP :96
   sourceRef: { kind: GitRepository, name: flux-system }
   decryption: { provider: sops, secretRef: { name: sops-age } }   # DigiKey API credentials
+
+---
+# Minecraft: Horizon, the Rust Minecraft-compatible server. Image built by our
+# fork's GH Actions (ghcr.io/stevengann/horizon-server, arm64). World and the
+# prepared 26.4.1 game files on local-path; MetalLB address :97, LAN only.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata: { name: minecraft, namespace: flux-system }
+spec:
+  interval: 10m
+  path: ./Hyperion/k8s/apps/minecraft
+  prune: true
+  wait: true
+  timeout: 5m
+  dependsOn: [ { name: metallb-config } ]
+  sourceRef: { kind: GitRepository, name: flux-system }

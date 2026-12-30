@@ -1,0 +1,22 @@
+# minecraft-world: the world, server.toml and the server's own backups folder.
+# local-path (one writer); the Deployment is Recreate so only one pod touches it.
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: minecraft-world, namespace: minecraft }
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources: { requests: { storage: 25Gi } }
+---
+# minecraft-resources: the prepared Minecraft 26.4.1 game files (horizon-prepare,
+# made from Sydney's own copy of the game). No Mojang files are in the image or
+# in git. Mounted read-only; populated once with kubectl cp.
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: minecraft-resources, namespace: minecraft }
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources: { requests: { storage: 3Gi } }

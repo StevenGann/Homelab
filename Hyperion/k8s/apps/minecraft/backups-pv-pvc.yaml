@@ -1,0 +1,30 @@
+# minecraft-backups: Horizon's own backup zips (horizon-server backup, [backups] every)
+# land on Akasha over NFS rather than on the node's local-path volume. A backup that
+# shares a disk with what it backs up is not a backup.
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: minecraft-backups-nfs
+  annotations: { kustomize.toolkit.fluxcd.io/prune: disabled }
+spec:
+  capacity: { storage: 100Gi }
+  accessModes: [ReadWriteMany]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  volumeMode: Filesystem
+  claimRef: { namespace: minecraft, name: minecraft-backups }
+  mountOptions: [nfsvers=4.1, hard, noatime, nconnect=4]
+  nfs: { server: 192.168.10.247, path: /mnt/Media-Storage/Application-Storage/minecraft-backups }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: minecraft-backups
+  namespace: minecraft
+  annotations: { kustomize.toolkit.fluxcd.io/prune: disabled }
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: ""
+  volumeName: minecraft-backups-nfs
+  resources: { requests: { storage: 100Gi } }

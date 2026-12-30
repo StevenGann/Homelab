@@ -1,0 +1,69 @@
+# Horizon (horizon-server): the Rust Minecraft-compatible server. Image comes from
+# our fork's GH Actions workflow (.github/workflows/container.yml →
+# ghcr.io/stevengann/horizon-server), built arm64 for the Hyperion nodes.
+# Test instance: whitelist off, online-mode on, fresh world.
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: minecraft
+  namespace: minecraft
+  labels: { app: minecraft }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }        # one writer owns the world volume
+  selector: { matchLabels: { app: minecraft } }
+  template:
+    metadata: { labels: { app: minecraft } }
+    spec:
+      nodeSelector: { topology.kubernetes.io/zone: hyperion }
+      enableServiceLinks: false       # keep <SERVICE>_PORT out of the env
+      terminationGracePeriodSeconds: 200   # SIGTERM asks Horizon to save; give it 180 s
+      securityContext:
+        seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        # local-path volumes arrive root-owned; the image runs as user `horizon`.
+        # Top folder only: everything below it is created by horizon itself.
+        - name: own-data
+          image: ghcr.io/stevengann/horizon-server:main
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "chown horizon:horizon /data || true"]
+          securityContext: { runAsUser: 0, allowPrivilegeEscalation: false }
+          volumeMounts:
+            - { name: world, mountPath: /data }
+      containers:
+        - name: horizon
+          image: ghcr.io/stevengann/horizon-server:main
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: HORIZON_EULA, value: "true" }
+            - { name: HORIZON_PORT, value: "25565" }
+            - { name: HORIZON_WHITELIST, value: "false" }   # test instance open to the LAN
+            - { name: HORIZON_ONLINE, value: "true" }       # Microsoft auth stays on
+          ports:
+            - { name: minecraft, containerPort: 25565, protocol: TCP }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: world, mountPath: /data }
+            - { name: resources, mountPath: /opt/horizon/.local/horizon-client/26.4.1, readOnly: true }
+            - { name: backups, mountPath: /backups }   # [backups] path → Akasha over NFS
+          startupProbe:                 # first start generates the world
+            tcpSocket: { port: 25565 }
+            failureThreshold: 120
+            periodSeconds: 5
+          readinessProbe:
+            tcpSocket: { port: 25565 }
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: 25565 }
+            periodSeconds: 30
+            failureThreshold: 6
+          resources:
+            requests: { cpu: "500m", memory: "1Gi" }
+            limits: { memory: "4Gi" }
+      volumes:
+        - { name: world, persistentVolumeClaim: { claimName: minecraft-world } }
+        - { name: resources, persistentVolumeClaim: { claimName: minecraft-resources } }
+        - { name: backups, persistentVolumeClaim: { claimName: minecraft-backups } }
