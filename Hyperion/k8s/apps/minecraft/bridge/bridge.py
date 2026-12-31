@@ -142,13 +142,20 @@ def ask_hermes(player, message):
     if DRY:
         log("DRY hermes <-", repr(prompt[:120]))
         return "pong (dry)"
-    r = http_json(
-        HERMES_URL + "/v1/chat/completions",
-        "POST",
-        {"model": "hermes-agent", "messages": [{"role": "user", "content": prompt}], "stream": False},
-        {"Authorization": "Bearer " + HERMES_KEY, "X-Hermes-Session-Id": SESSION_ID, "Accept": "application/json"},
-        timeout=600,
-    )
+    r = None
+    for attempt in range(5):
+        r = http_json(
+            HERMES_URL + "/v1/chat/completions",
+            "POST",
+            {"model": "hermes-agent", "messages": [{"role": "user", "content": prompt}], "stream": False},
+            {"Authorization": "Bearer " + HERMES_KEY, "X-Hermes-Session-Id": SESSION_ID, "Accept": "application/json"},
+            timeout=600,
+        )
+        if r:
+            break
+        if attempt < 4:   # a Hermes restart or node hiccup should not drop a question
+            log("hermes unreachable, retrying in 10s")
+            time.sleep(10)
     if not r:
         return None
     try:
